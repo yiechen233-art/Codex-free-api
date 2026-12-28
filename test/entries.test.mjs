@@ -43,5 +43,10 @@ test('OpenCode 2 entry registers native key configuration and the provider witho
   assert.equal(providers.length, 1);
   assert.equal(providers[0].info.id, 'codex-free-api-quota');
   assert.ok(providers[0].models.length > 0);
+  for (const id of ['gpt-6.3-astra', 'gpt-6.2-astra', 'gpt-6.2-sol']) {
+    const model = providers[0].models.find(m => m.id === id);
+    assert.equal(model?.modelID, id);
+    assert.equal(model.status, 'active');
+  }
   assert.ok(hooks.some(hook => hook.name === 'sdk' && hook.filter.providerID === 'codex-free-api-quota'));
 });

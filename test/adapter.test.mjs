@@ -111,6 +111,25 @@ test('discovers only account-visible compatible models and keeps dated snapshots
   assert.equal(Object.values(found).some(model => model.free === true), false);
 });
 
+test('discovers GPT-6.3 Astra and GPT-6.2 Astra/Sol with their own IDs and reasoning levels', async () => {
+  const ids = ['gpt-6.3-astra', 'gpt-6.2-astra', 'gpt-6.2-sol'];
+  const dated = 'gpt-6.2-sol-2026-11-17';
+  const list = (...models) => discoverModels({ models: {} }, auth, known, {}, async () =>
+    Response.json({ data: models.map(id => ({ id })) }));
+  const found = await list(...ids, dated, 'gpt-6.3', 'gpt-6.2', 'gpt-6.3-unknown');
+  assert.deepEqual(Object.keys(found), [...ids, dated]);
+  assert.deepEqual(Object.keys(await list(ids[0])), [ids[0]]);
+  for (const [id, model] of Object.entries(found)) {
+    assert.equal(model.api.id, id);
+    assert.deepEqual(Object.keys(model.variants), ['low', 'medium', 'high', 'xhigh', 'max']);
+    assert.deepEqual(model.limit, { context: 1050000, input: 922000, output: 128000 });
+    assert.equal(model.capabilities.reasoning, true);
+    assert.equal(model.capabilities.toolcall, true);
+    assert.equal(model.capabilities.temperature, false);
+    assert.equal(model.capabilities.input.audio === true, id === 'gpt-6.3-astra');
+  }
+});
+
 test('reports invalid credentials and model-list failures without inventing access', async () => {
   await assert.rejects(discoverModels({ models: known }, auth, known, {}, async () => new Response('', { status: 401 })), error => error.signIn === 'expired');
   await assert.rejects(discoverModels({ models: known }, auth, known, {}, async () => Response.json({ data: [{ id: 7 }] })), /无效/);
