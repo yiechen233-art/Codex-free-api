@@ -1,7 +1,7 @@
 {
   "name": "codex-free-api",
-  "version": "0.1.1",
-  "description": "清洗 Codex 请求并直连 OpenAI 官方 API，使用 OpenAI 赠送的 API 额度",
+  "version": "0.1.2-local.1",
+  "description": "Magpie / OpenCode 的 OpenAI Responses 插件，支持 GPT-6.3 Astra、GPT-6.2 Astra 和 GPT-6.2 Sol",
   "type": "module",
   "main": "./opencode.mjs",
   "exports": {
@@ -45,11 +45,11 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/YiyuZh/Codex-free-api.git"
+    "url": "https://github.com/yiechen233-art/Codex-free-api.git"
   },
-  "homepage": "https://github.com/YiyuZh/Codex-free-api#readme",
+  "homepage": "https://github.com/yiechen233-art/Codex-free-api#readme",
   "bugs": {
-    "url": "https://github.com/YiyuZh/Codex-free-api/issues"
+    "url": "https://github.com/yiechen233-art/Codex-free-api"
   },
   "keywords": [
     "magpie-plugin",

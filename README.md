@@ -1,16 +1,36 @@
 # Codex-free-api
 
-清洗 Codex 请求并直连 OpenAI 官方 API，使用 OpenAI 赠送的 API 额度
+这个 Magpie / OpenCode 插件通过 OpenAI Responses API 调用模型。本分支补充了 GPT-6.3 Astra、GPT-6.2 Astra 和 GPT-6.2 Sol 的模型信息。
 
-将 [tdragon6/Codex-free-api-quota](https://github.com/tdragon6/Codex-free-api-quota) 的请求清理逻辑接入 Magpie 原生服务商插件。插件二次开发与维护由 [YiyuZh](https://github.com/YiyuZh) 完成，原项目作者 [tdragon6](https://github.com/tdragon6) 列入贡献者。
+本仓库 Fork 自 [YiyuZh/Codex-free-api](https://github.com/YiyuZh/Codex-free-api)。[YiyuZh](https://github.com/YiyuZh) 开发了 Magpie 插件并接入原生账号管理。请求清理逻辑来自原项目作者 [tdragon6](https://github.com/tdragon6) 的 [Codex-free-api-quota](https://github.com/tdragon6/Codex-free-api-quota)。感谢两位作者和 [Magpie 社区](https://github.com/magpie-community/plugins) 的工作。
+
+使用自己的 OpenAI API Key，模型权限和费用由对应的 API 账号决定。请勿将密钥写入代码、提交到仓库或粘贴到 Issue。
+
+## 新增模型
+
+Magpie 只显示当前账号的 `/v1/models` 返回的型号。
+
+| 模型 | Magpie 模型 ID |
+| --- | --- |
+| GPT-6.3 Astra | `codex-free-api-quota/gpt-6.3-astra` |
+| GPT-6.2 Astra | `codex-free-api-quota/gpt-6.2-astra` |
+| GPT-6.2 Sol | `codex-free-api-quota/gpt-6.2-sol` |
 
 ## 安装
 
-安装到已有的 Magpie：
+从 GitHub 安装本分支。
 
 ```sh
-magpie plugin add github:YiyuZh/Codex-free-api
+magpie plugin add github:yiechen233-art/Codex-free-api
 ```
+
+也可以下载源码，在含有 `package.json` 的目录中用 PowerShell 加载本地版。Magpie 会直接引用该目录，请保留它。
+
+```powershell
+magpie plugin add (Get-Location).Path
+```
+
+各版本共用供应商 ID `codex-free-api-quota`。请只启用一个版本，已有账号可直接从第 3 步开始。
 
 1. 在 Magpie 的 **插件 → 已安装** 中找到 **Codex-free-api**，点击登录。
 2. 填写自己的 **OpenAI 官方 API Key**。账号名称、Organization ID、Project ID 均可留空。
@@ -18,8 +38,6 @@ magpie plugin add github:YiyuZh/Codex-free-api
 4. 在 Magpie 的 Codex 设置中选择本插件的模型，再由 Codex 发起请求。
 
 Key 由 Magpie 的原生账号存储管理。插件不另存 Key，也不启动或连接第三方中转服务；请求经 Magpie 直接发往 `https://api.openai.com/v1`。多个 Key、账号切换和代理沿用 Magpie 的设置。
-
-供应商 ID 保留为 `codex-free-api-quota`，使早期本地版本已有的账号与模型引用继续可用。例如模型标识为 `codex-free-api-quota/gpt-4o-mini`。独立仓库版与社区版使用同一 ID，请只安装其中一个。
 
 ## 请求行为
 
@@ -51,9 +69,9 @@ No runtime dependencies or build step. Magpie / OpenCode 1.x use `main` (`openco
 
 ## English
 
-Clean Codex requests and send them directly to the official OpenAI API, using OpenAI's granted API credits.
+This fork of [YiyuZh/Codex-free-api](https://github.com/YiyuZh/Codex-free-api) adds GPT-6.3 Astra, GPT-6.2 Astra and GPT-6.2 Sol to the model catalog. The request sanitizer comes from [tdragon6/Codex-free-api-quota](https://github.com/tdragon6/Codex-free-api-quota).
 
-Install with `magpie plugin add github:YiyuZh/Codex-free-api`, then sign in through **Plugins → Installed → Codex-free-api** using your own official OpenAI API key. The account label, Organization ID and Project ID are optional. Pick this provider's model for Codex in Magpie. Account storage, multiple keys and proxy settings remain managed by Magpie.
+Install with `magpie plugin add github:yiechen233-art/Codex-free-api`. Enable only one version of this provider. Sign in through **Plugins → Installed → Codex-free-api** using your own OpenAI API key. The account label, Organization ID and Project ID are optional. Pick this provider's model for Codex in Magpie. Account storage, multiple keys and proxy settings remain managed by Magpie.
 
 This plugin adapts the original request sanitizer into a native provider using OpenAI Responses. It forwards directly to the official OpenAI API, removes top-level client attribution, and preserves prompts, tools and streaming responses. It shares the OpenAI account's billing and credit pool; it does not grant credits, guarantee free usage, or report remaining promotional balance. Unlike the community `openai-decisions` provider for Decisions / System One classification, this provider serves Responses conversations and tool calls. Only account-visible models with bundled capability metadata are listed.
 
@@ -61,5 +79,7 @@ This plugin adapts the original request sanitizer into a native provider using O
 
 - **YiyuZh**：Magpie 插件二次开发与维护。
 - **tdragon6**：原项目作者、请求清理逻辑贡献者。
+- **magpie-community**：OpenCode 2.x 兼容入口。
+- **yiechen233-art**：本分支的 GPT-6.3 与 GPT-6.2 模型清单更新和回归测试。
 
 详见 [CONTRIBUTORS.md](CONTRIBUTORS.md)、[NOTICE](NOTICE) 和 [PROVENANCE.json](PROVENANCE.json)。插件采用 MIT 许可证；原项目代码和社区兼容入口保留各自的版权声明与许可证。

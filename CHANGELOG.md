@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2-local.1
+
+- Add GPT-6.3 Astra, GPT-6.2 Astra and GPT-6.2 Sol to the bundled catalog for Magpie and OpenCode. Account discovery still requires the API to list each model.
+
 ## 0.1.1
 
 - Publish as Codex-free-api with native Magpie API-key configuration.
