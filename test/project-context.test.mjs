@@ -123,6 +123,19 @@ test('history is bounded, incomplete turns keep the request without claiming suc
   assert.doesNotMatch(context(response), /never confirmed|private|old message/);
 }));
 
+test('native paginated chats may keep has_user_event at zero even after a completed turn', () => fixture(async ({ home, cwd, thread, turn, db, state }) => {
+  thread('finished', 1, { hasUser: 0, kind: null });
+  turn('finished', 1, 'ALPHA_GOAL', 'ALPHA_DONE');
+  thread('empty', 2, { hasUser: 0, kind: null });
+  db(state, s => {
+    s.exec("ALTER TABLE threads ADD COLUMN first_user_message TEXT DEFAULT ''");
+    s.exec("UPDATE threads SET first_user_message='index-only-private' WHERE id='finished'");
+  });
+  const result = await hookOutput(home, start(cwd));
+  assert.deepEqual(contents(result).recent, [{ request: 'ALPHA_GOAL', result: 'ALPHA_DONE', completed: true }]);
+  assert.doesNotMatch(context(result), /index-only-private/);
+}));
+
 test('a cwd switch inside the same thread cuts off older turns and file changes', () => fixture(async ({ home, root, cwd, thread, turn, db, history }) => {
   const path = thread('prior', 1);
   const offsets = [];

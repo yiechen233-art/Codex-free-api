@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- Recognize paginated Codex chats that have saved a user prompt and reply while the older user-event flag remains unset. Keep empty chats out of the selection.
+
 ## 0.2.0
 
 - Add an opt-in Codex SessionStart hook for new chats in the same working directory across account, model and provider changes.
