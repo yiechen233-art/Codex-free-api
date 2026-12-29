@@ -1,7 +1,7 @@
 {
   "name": "codex-free-api",
-  "version": "0.1.2-local.1",
-  "description": "Magpie / OpenCode 的 OpenAI Responses 插件，支持 GPT-6.3 Astra、GPT-6.2 Astra 和 GPT-6.2 Sol",
+  "version": "0.2.0",
+  "description": "Magpie / OpenCode 的 OpenAI Responses 插件，支持 GPT-6.3、GPT-6.2 和 Codex 按目录自动接续工作",
   "type": "module",
   "main": "./opencode.mjs",
   "exports": {
@@ -31,6 +31,10 @@
     "name": "Codex-free-api"
   },
   "scripts": {
+    "context:enable": "node lib/context-cli.mjs enable",
+    "context:disable": "node lib/context-cli.mjs disable",
+    "context:status": "node lib/context-cli.mjs status",
+    "context:check": "node --disable-warning=ExperimentalWarning lib/context-cli.mjs check",
     "test": "node --test test/*.test.mjs"
   },
   "author": {

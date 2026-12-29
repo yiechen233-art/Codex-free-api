@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+- Add an opt-in Codex SessionStart hook for new chats in the same working directory across account, model and provider changes.
+- Read local history without a second chat store or a network call. Bound and filter the excerpts, skip unrelated sessions and support per-directory opt-out.
+- Add install, status, check and disable commands plus regression tests. Review and trust the installed hook in Codex before use.
+
 ## 0.1.2-local.1
 
 - Add GPT-6.3 Astra, GPT-6.2 Astra and GPT-6.2 Sol to the bundled catalog for Magpie and OpenCode. Account discovery still requires the API to list each model.
