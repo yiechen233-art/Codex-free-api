@@ -16,13 +16,19 @@ Magpie 只显示当前账号的 `/v1/models` 返回的型号。
 | GPT-6.2 Astra | `codex-free-api-quota/gpt-6.2-astra` |
 | GPT-6.2 Sol | `codex-free-api-quota/gpt-6.2-sol` |
 
-## 安装
+## 一键安装
 
-从 GitHub 安装本分支。
+在 Magpie 中添加 GitHub 插件 `github:yiechen233-art/Codex-free-api`，或运行下面这一条命令。
 
 ```sh
 magpie plugin add github:yiechen233-art/Codex-free-api
 ```
+
+**首次加载后，只需在 Codex 里信任一次。** 打开 Codex 设置中的 **Hooks**，或者在 Codex CLI 的对话框内输入 `/hooks`。找到用户级 **SessionStart → Codex-free-api · 读取同目录工作进度**，核对脚本位置后选择 **Trust（信任）**。如果还没看到这项，确认 Magpie 已启用并加载本插件，再重新打开 Codex。
+
+Magpie 会用自带的 Bun 注册接续功能，无需下载源码、安装 Node.js 或运行 npm。未信任时 Codex 跳过该钩子。信任后，新聊天会把同一工作目录内最近的工作摘要交给当前服务商，跨账号也生效。敏感项目可[单独跳过](#接续管理)。模型服务仍需相应账号和权限。
+
+### 本地开发安装
 
 也可以下载源码，在含有 `package.json` 的目录中用 PowerShell 加载本地版。Magpie 会直接引用该目录，请保留它。
 
@@ -30,7 +36,9 @@ magpie plugin add github:yiechen233-art/Codex-free-api
 magpie plugin add (Get-Location).Path
 ```
 
-各版本共用供应商 ID `codex-free-api-quota`。请只启用一个版本，已有账号可直接从第 3 步开始。
+### 模型登录与使用
+
+各版本共用供应商 ID `codex-free-api-quota`。请只启用一个版本，已有账号可直接从第 3 步开始。接续钩子在插件加载时注册，不依赖登录。
 
 1. 在 Magpie 的 **插件 → 已安装** 中找到 **Codex-free-api**，点击登录。
 2. 填写自己的 **OpenAI 官方 API Key**。账号名称、Organization ID、Project ID 均可留空。
@@ -43,21 +51,24 @@ Key 由 Magpie 的原生账号存储管理。插件不另存 Key，也不启动�
 
 在同一台电脑上用同一个 `CODEX_HOME`，换账号、模型或服务商后，从原来的**工作目录**新建 Codex 聊天，发送“继续上次的工作”。Codex 会随首轮请求带上最近的进度。切换后的服务商可以不经过 Magpie。
 
-### 安装与检查
+继续旧会话、分叉、清空和压缩上下文时不重复注入。项目以 Codex 的实际 `cwd` 区分，父目录、子目录、其他盘符和同名目录各自独立。在聊天中提到一个路径不会更改工作目录。
 
-1. 准备 Node.js 22.13+（推荐 24 LTS 或更高）和支持 [SessionStart 的 Codex](https://learn.chatgpt.com/docs/hooks)。下载本分支，在含有 `package.json` 的源码目录运行 `npm run context:enable`。只安装 Magpie 服务商不会自动开启此功能。
-2. 在 Codex 桌面版的 **设置 → Hooks** 或 Codex CLI 的 `/hooks` 里，核对用户级 `SessionStart` 命令、脚本与目录，再信任 **Codex-free-api · 读取同目录工作进度**。如未刷新，重新打开 Codex。未信任时 Codex 会跳过钩子。
-3. 用原来的工作目录新建聊天。继续旧会话、分叉、清空和压缩上下文时不重复注入。项目以 Codex 的实际 `cwd` 区分，父目录、子目录、其他盘符和同名目录各自独立。在聊天中提到一个路径不会更改工作目录。
+### 接续管理
 
-在源码目录可用以下命令检查和管理。
+- **核对安装**。Magpie 首次加载时在 `$CODEX_HOME/hooks.json` 新增一条 `^startup$` 规则，脚本位于 `$CODEX_HOME/codex-free-api/project-context-<SHA256>.mjs`。主目录默认为 `~/.codex`。使用自定义目录时，Magpie 和 Codex 必须指向同一个 `CODEX_HOME`。
+- **升级与信任**。已有可用的 Node.js 或 Bun 命令会继续使用。重启、重复加载、换账号和切模型不需要重新信任同一条命令。脚本内容或运行程序路径变化时，[Codex 可能要求重新审核](https://learn.chatgpt.com/docs/hooks)。安装器不写入信任记录。
+- **暂停或卸载**。在 Codex 的 `/hooks` 中禁用这条规则即可停止接续。它独立于 Magpie 运行，单独关闭或卸载 Magpie 插件后仍可能生效。要移除规则可使用下表中的停用命令，之后重载插件也不会恢复它。
+- **只跳过某个目录**。在该工作目录创建空文件 `.codex-no-context`。在启动 Codex 前设置 `CODEX_FREE_API_NO_CONTEXT=1` 可临时跳过全部目录。在启动 Magpie 前设置同一变量可跳过自动注册。
+- **安装异常**。如果用户配置格式错误、目录不可写或运行时缺失，请先核对 `hooks.json` 和本机权限，再重新加载插件。注册失败不影响使用模型。普通 OpenCode 加载和 npm 安装不会自动注册。
+
+以下是可选的手动管理命令，适合已下载源码并装有 Node.js 22.13+ 的用户。在源码目录执行。
 
 | 命令 | 作用 |
 | --- | --- |
 | `npm run context:status` | 检查本版脚本与钩子注册情况。信任状态以 Codex 的 Hooks 页面为准 |
 | `npm run context:check -- "项目绝对路径"` | 模拟该目录的新聊天，只显示是否匹配和字节数，不输出历史或调用模型 |
 | `npm run context:disable` | 移除本功能的注册，保留其他钩子和原有历史 |
-
-安装器向用户的 `$CODEX_HOME/hooks.json` 增加一条 `^startup$` 规则，并将按内容哈希命名的独立脚本放在 `$CODEX_HOME/codex-free-api/`。默认主目录是 `~/.codex`。升级后重新启用并核对脚本，禁用后脚本留在本机但不再注册。可在某个项目目录创建空文件 `.codex-no-context` 跳过该目录，或在启动 Codex 前设置环境变量 `CODEX_FREE_API_NO_CONTEXT=1` 暂停接续。
+| `npm run context:enable` | 重新启用已停用的接续，或手动注册，之后在 Codex 中核对 |
 
 ### 数据与边界
 
@@ -82,10 +93,10 @@ Key 由 Magpie 的原生账号存储管理。插件不另存 Key，也不启动�
 在 Magpie 的插件选项中配置 JSON，默认值为：
 
 ```json
-{ "timeoutMs": 600000, "maxBodyMB": 32 }
+{ "autoContext": true, "timeoutMs": 600000, "maxBodyMB": 32 }
 ```
 
-`timeoutMs` 为请求超时（1,000–3,600,000 毫秒）；`maxBodyMB` 为 JSON 请求体上限（1–512 MiB）。模型发现最多等待 20 秒。
+`autoContext` 控制加载时是否尝试注册，设为 `false` 不会删除已注册的钩子。`timeoutMs` 为请求超时（1,000–3,600,000 毫秒）。`maxBodyMB` 为 JSON 请求体上限（1–512 MiB）。模型发现最多等待 20 秒。
 
 ## Development
 
@@ -99,7 +110,7 @@ No runtime dependencies or build step. Magpie / OpenCode 1.x use `main` (`openco
 
 This fork of [YiyuZh/Codex-free-api](https://github.com/YiyuZh/Codex-free-api) adds GPT-6.3 Astra, GPT-6.2 Astra and GPT-6.2 Sol to the model catalog. The request sanitizer comes from [tdragon6/Codex-free-api-quota](https://github.com/tdragon6/Codex-free-api-quota).
 
-Optional local Codex handoff requires Node.js 22.13+ and Codex hooks. Run `npm run context:enable` in this checkout, then review and trust the user-level SessionStart hook in Codex. New chats can send limited excerpts from the last chat in the exact same working directory to the selected provider, **including across accounts** under the same Codex home. Filtering cannot detect every secret. Use `.codex-no-context` in a directory to opt out or `npm run context:disable` to unregister. The provider alone never installs the hook.
+When Magpie loads this plugin, it registers a user-level Codex SessionStart hook using its bundled Bun. No npm setup is required. Review and trust it once in Codex via `/hooks`. A changed command can require another review. New chats can send excerpts from the last chat in the exact same working directory to the selected provider, **including across accounts** under the same Codex home. Filtering cannot detect every secret. Use `.codex-no-context` in a directory to opt out. The hook can keep running after removing Magpie. Disable it in Codex or run `npm run context:disable` in a checkout to unregister.
 
 Install with `magpie plugin add github:yiechen233-art/Codex-free-api`. Enable only one version of this provider. Sign in through **Plugins → Installed → Codex-free-api** using your own OpenAI API key. The account label, Organization ID and Project ID are optional. Pick this provider's model for Codex in Magpie. Account storage, multiple keys and proxy settings remain managed by Magpie.
 

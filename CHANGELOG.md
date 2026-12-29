@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+- Register a single Codex SessionStart hook when Magpie loads the enabled provider. New installations use Magpie's bundled Bun with no npm setup. Review the hook in Codex before it can run.
+- Reuse an existing working command and script without rewriting the user's trust settings. Honor disabled installations, isolate setup failures from model access and skip automatic setup in OpenCode.
+- Add installation, recovery, upgrade, opt-out and command execution tests.
+
 ## 0.2.1
 
 - Recognize paginated Codex chats that have saved a user prompt and reply while the older user-event flag remains unset. Keep empty chats out of the selection.

@@ -277,3 +277,133 @@ test('installed command accepts Codex JSON on stdin, emits only JSON, and fails 
   assert.deepEqual(run(JSON.stringify(start(cwd)), { CODEX_FREE_API_NO_CONTEXT: '1' }), {});
   assert.deepEqual(run(JSON.stringify(start(cwd, { source: 'resume' }))), {});
 }));
+
+// Run the provider in a child process so loading the actual package cannot
+// register anything in the developer's Codex home, even in parallel test runs.
+function loadPlugin(home, { magpie = true, autoContext = true, skip = false } = {}) {
+  const entry = new URL('../opencode.mjs', import.meta.url).href;
+  const input = magpie ? { project: { id: 'magpie' }, magpie: {} } : { project: { id: 'other' } };
+  const script = `
+    import { CodexFreeApiPlugin } from '${entry}';
+    const plugin = await CodexFreeApiPlugin(${JSON.stringify(input)}, { autoContext: ${autoContext} });
+    const config = {};
+    await plugin.config(config);
+    if (!config.provider?.['codex-free-api-quota']) throw Error('missing provider');
+    console.log('provider-ok');
+  `;
+  const output = execFileSync(process.execPath, ['--input-type=module', '-e', script], {
+    encoding: 'utf8', windowsHide: true,
+    env: { ...process.env, CODEX_HOME: home, CODEX_FREE_API_NO_CONTEXT: skip ? '1' : '0' },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  assert.match(output, /provider-ok/);
+}
+
+test('Magpie load registers once without login or npm and preserves unrelated rules and trust settings', () => fixture(async ({ home, cwd, thread, turn }) => {
+  const config = join(home, 'config.toml');
+  const path = join(home, 'hooks.json');
+  const original = { matcher: '^resume$', hooks: [{ type: 'command', command: 'echo keep' }] };
+  writeFileSync(config, '# leave trust to Codex\n');
+  writeFileSync(path, JSON.stringify({ hooks: { SessionStart: [original] } }));
+  thread('previous', 1);
+  turn('previous', 1, 'carry this goal', 'done');
+  loadPlugin(home);
+  const first = readFileSync(path, 'utf8');
+  const groups = JSON.parse(first).hooks.SessionStart;
+  assert.equal(groups.length, 2);
+  assert.deepEqual(groups[0], original);
+  assert.equal(groups[1].matcher, '^startup$');
+  assert.equal(groups[1].hooks.length, 1);
+  assert.equal(configure(home, 'status'), 'registered');
+  assert.equal(readFileSync(config, 'utf8'), '# leave trust to Codex\n');
+  const command = groups[1].hooks[0].command;
+  assert.match(command, /project-context-[a-f0-9]{64}\.mjs/);
+  if (process.versions.bun) assert.match(command, /--no-install --no-env-file --cwd /);
+  const before = statSync(path).mtimeMs;
+  loadPlugin(home);
+  assert.equal(readFileSync(path, 'utf8'), first);
+  assert.equal(statSync(path).mtimeMs, before);
+  writeFileSync(join(cwd, '.env'), 'CODEX_FREE_API_NO_CONTEXT=1\n');
+  writeFileSync(join(cwd, 'bunfig.toml'), 'preload = ["./should-not-load.js"]\n');
+  writeFileSync(join(cwd, 'should-not-load.js'), 'throw Error("unexpected project preload");');
+  const [shell, args] = process.platform === 'win32'
+    ? ['powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', command]]
+    : ['/bin/sh', ['-c', command]];
+  const res = execFileSync(shell, args, { cwd, windowsHide: true, encoding: 'utf8', input: JSON.stringify(start(cwd)),
+    env: { ...process.env, CODEX_HOME: home, CODEX_FREE_API_NO_CONTEXT: '0' } });
+  assert.match(context(JSON.parse(res)), /carry this goal/);
+}));
+
+test('OpenCode, explicit opt-out and a disabled installation stay untouched on reload', () => fixture(async ({ home }) => {
+  const path = join(home, 'hooks.json');
+  loadPlugin(home, { magpie: false });
+  loadPlugin(home, { autoContext: false });
+  loadPlugin(home, { skip: true });
+  assert.ok(!existsSync(path));
+  assert.ok(!existsSync(join(home, 'codex-free-api')));
+  configure(home, 'disable');
+  loadPlugin(home);
+  assert.equal(configure(home, 'status'), 'disabled');
+  configure(home, 'enable');
+  assert.equal(configure(home, 'status'), 'registered');
+  configure(home, 'disable');
+  loadPlugin(home);
+  assert.equal(configure(home, 'status'), 'disabled');
+  configure(home, 'enable');
+  writeFileSync(path, '{"hooks":{}}');
+  loadPlugin(home);
+  assert.equal(readFileSync(path, 'utf8'), '{"hooks":{}}');
+}));
+
+test('broken settings do not break model registration or disclose configuration', () => fixture(async ({ home }) => {
+  const path = join(home, 'hooks.json');
+  writeFileSync(path, 'broken config');
+  loadPlugin(home);
+  assert.equal(readFileSync(path, 'utf8'), 'broken config');
+  assert.ok(!existsSync(join(home, 'codex-free-api')));
+  writeFileSync(path, '{}');
+  loadPlugin(home);
+  assert.equal(configure(home, 'status'), 'registered');
+}));
+
+test('retries partial registration and leaves an existing reviewed runtime and rule order alone', () => fixture(async ({ home }) => {
+  const path = join(home, 'hooks.json');
+  const dir = join(home, 'codex-free-api');
+  configure(home, 'enable', process.execPath, false);
+  const first = readFileSync(path, 'utf8');
+  writeFileSync(path, '{}');
+  writeFileSync(join(dir, 'registration-pending'), '');
+  assert.equal(configure(home, 'auto', process.execPath, false), 'installed');
+  assert.equal(readFileSync(path, 'utf8'), first);
+  assert.ok(!existsSync(join(dir, 'registration-pending')));
+  const data = JSON.parse(first);
+  const neighbor = { matcher: 'resume', hooks: [{ type: 'command', command: 'echo untouched' }] };
+  data.hooks.SessionStart.push(neighbor);
+  writeFileSync(path, JSON.stringify(data));
+  assert.equal(configure(home, 'auto', process.execPath, true), 'registered');
+  assert.equal(readFileSync(path, 'utf8'), JSON.stringify(data));
+  data.hooks.SessionStart[0].hooks[0].command = data.hooks.SessionStart[0].hooks[0].command.replace(/project-context-[a-f0-9]{64}/, 'project-context-' + 'a'.repeat(64));
+  writeFileSync(path, JSON.stringify(data));
+  assert.equal(configure(home, 'auto'), 'installed');
+  const after = JSON.parse(readFileSync(path, 'utf8')).hooks.SessionStart;
+  assert.deepEqual(after[1], neighbor);
+  assert.equal(after.length, 2);
+  assert.equal(configure(home, 'status'), 'registered');
+}));
+
+test('automatic setup refuses a modified rule and cannot replace a tampered script', () => fixture(async ({ home }) => {
+  const path = join(home, 'hooks.json');
+  const dir = join(home, 'codex-free-api');
+  configure(home, 'enable');
+  const first = readFileSync(path, 'utf8');
+  const other = first.replace('^startup$', 'custom');
+  writeFileSync(path, other);
+  assert.throws(() => configure(home, 'auto'));
+  assert.equal(readFileSync(path, 'utf8'), other);
+  writeFileSync(path, first);
+  const file = join(dir, readdirSync(dir)[0]);
+  writeFileSync(file, 'changed');
+  assert.throws(() => configure(home, 'auto'));
+  assert.equal(readFileSync(file, 'utf8'), 'changed');
+  assert.equal(readFileSync(path, 'utf8'), first);
+}));

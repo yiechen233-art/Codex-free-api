@@ -16,7 +16,7 @@
       "2026-12-28": ["gpt-6.3-astra", "gpt-6.2-astra", "gpt-6.2-sol"]
     }
   },
-  "adapter_version": "0.2.1",
+  "adapter_version": "0.3.0",
   "plugin_author": "YiyuZh",
   "opencode2_adapter": {
     "source": "https://github.com/magpie-community/plugins",

@@ -3,10 +3,24 @@ import { createCleanFetch, discoverModels, providerConfig } from './lib/adapter.
 
 const knownModels = JSON.parse(readFileSync(new URL('./models.json', import.meta.url), 'utf8'));
 
-export const CodexFreeApiPlugin = async (_input, options = {}) => ({
+export const CodexFreeApiPlugin = async (input, options = {}) => ({
   async config(config) {
     config.provider ??= {};
     config.provider['codex-free-api-quota'] ??= providerConfig(knownModels);
+    // Magpie runs config on plugin load, including before any account signs in.
+    // Ordinary OpenCode imports and API requests must not change Codex settings.
+    if (input?.project?.id === 'magpie' && input.magpie && options.autoContext !== false &&
+        process.env.CODEX_FREE_API_NO_CONTEXT !== '1') {
+      try {
+        const { registerOnLoad } = await import('./lib/context-cli.mjs');
+        if (registerOnLoad() === 'installed') {
+          console.info('[Codex-free-api] 接续钩子已注册。请在 Codex /hooks 核对并信任 SessionStart。');
+        }
+      } catch {
+        // Never log local paths, config fragments or credentials.
+        console.warn('[Codex-free-api] 接续未自动注册。请检查 Codex 主目录权限和 hooks.json，模型服务仍可使用。');
+      }
+    }
   },
   auth: {
     provider: 'codex-free-api-quota',
